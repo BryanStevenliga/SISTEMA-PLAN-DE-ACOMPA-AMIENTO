@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DECE - Plan de Acompañamiento y Restitución (Offline)</title>
+  
+  <!-- Estilos base y Tailwind Offline -->
+  <link rel="stylesheet" href="styles.css">
+  <script src="libs/tailwind.min.js"></script>
+
+  <!-- Librerías 100% Offline -->
+  <script src="libs/FileSaver.min.js"></script>
+  <script src="libs/xlsx.full.min.js"></script>
+  <script src="libs/docx.umd.js"></script>
+
+  <!-- Recursos oficiales en Base64, datos de ejemplo y módulos -->
+  <script src="assets.js"></script>
+  <script src="sample-data.js"></script>
+  <script src="db.js"></script>
+  <script src="docx-exporter.js"></script>
+  <script src="app.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 flex h-screen overflow-hidden">
+
+  <!-- Backdrop oscuro para móvil y pantalla dividida (< 1024px) -->
+  <div id="sidebar-backdrop"></div>
+
+  <!-- =========================================================
+       BARRA LATERAL DE NAVEGACIÓN (SIDEBAR)
+       ========================================================= -->
+  <aside id="sidebar" class="w-64 bg-slate-900 text-white flex flex-col flex-shrink-0 z-20 border-r border-slate-800">
+    
+    <!-- Cabecera con Escudo Oficial de la Escuela -->
+    <div class="p-3.5 border-b border-slate-800 flex items-center justify-between space-x-3 bg-slate-950/70">
+      <div class="flex items-center space-x-3 overflow-hidden">
+        <div class="w-12 h-12 rounded-lg bg-white p-1 flex-shrink-0 flex items-center justify-center shadow border border-slate-700 overflow-hidden">
+          <img id="sidebar-escudo-img" src="" alt="Escudo Institucional" class="w-full h-full object-contain">
+        </div>
+        <div class="overflow-hidden">
+          <h1 class="text-[11px] font-bold text-white uppercase tracking-tight leading-tight">Escuela de Educación Básica</h1>
+          <p class="text-xs text-blue-300 font-bold truncate">“Lucía Albán de Romero”</p>
+          <p class="text-[10px] text-slate-400 font-medium">DECE Institucional</p>
+        </div>
+      </div>
+      <button type="button" id="btn-close-sidebar" class="p-1.5 text-slate-400 hover:text-white rounded-lg lg:hidden transition-colors" title="Cerrar menú">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <!-- Menú de Vistas Principales -->
+    <nav class="flex-grow p-3 space-y-1.5 overflow-y-auto">
+      <div class="text-[10px] uppercase font-bold text-slate-400 tracking-wider px-3 pt-2 pb-1">
+        Módulos
+      </div>
+
+      <!-- 1. Editor del Plan -->
+      <button type="button" class="sidebar-nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold bg-blue-800 text-white transition-all-custom" data-view="view-editor">
+        <div class="flex items-center space-x-3">
+          <svg class="w-4 h-4 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+          <span>Editor del Plan</span>
+        </div>
+        <span class="text-[10px] bg-blue-600/80 text-blue-100 px-1.5 py-0.5 rounded font-bold">5 Pasos</span>
+      </button>
+
+      <!-- 2. Historial de Casos -->
+      <button type="button" class="sidebar-nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/80 transition-all-custom" data-view="view-historial">
+        <div class="flex items-center space-x-3">
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+          <span>Historial de Casos</span>
+        </div>
+        <span id="historial-total-badge" class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded font-mono">0</span>
+      </button>
+
+      <!-- 3. Nómina de Estudiantes (Excel) -->
+      <button type="button" class="sidebar-nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/80 transition-all-custom" data-view="view-nomina">
+        <div class="flex items-center space-x-3">
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+          <span>Nómina Estudiantes</span>
+        </div>
+        <span id="nomina-total-badge" class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded font-mono">0</span>
+      </button>
+
+      <!-- 4. Configuración Institucional -->
+      <button type="button" class="sidebar-nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/80 transition-all-custom" data-view="view-config">
+        <div class="flex items-center space-x-3">
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+          <span>Configuración IE</span>
+        </div>
+      </button>
+    </nav>
+  </aside>
+
+  <!-- =========================================================
+       CONTENIDO PRINCIPAL Y BARRA SUPERIOR
+       ========================================================= -->
+  <div class="flex-grow flex flex-col h-screen overflow-hidden">
+
+    <!-- BARRA SUPERIOR (TOPBAR) -->
+    <header id="topbar" class="min-h-14 py-2 bg-white border-b border-slate-200 px-3 sm:px-4 md:px-6 flex flex-wrap items-center justify-between gap-2 flex-shrink-0 z-10 shadow-sm">
+      
+      <!-- Indicador Institucional, Hamburguesa y Autoguardado -->
+      <div class="flex items-center space-x-2 sm:space-x-3">
+        <!-- Botón menú hamburguesa (visible en < lg) -->
+        <button type="button" id="btn-toggle-sidebar" class="p-1.5 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg lg:hidden transition-colors" title="Abrir Menú de Módulos">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </button>
+
+        <div class="overflow-hidden">
+          <span id="header-institucion-nombre" class="font-bold text-xs text-slate-800 block truncate max-w-[200px] sm:max-w-[320px] md:max-w-none">
+            Escuela de Educación Básica Fiscal “Lucía Albán de Romero”
+          </span>
+          <span class="text-[11px] text-slate-500 font-medium hidden sm:inline">Distrito 17D07 – Quitumbe</span>
+        </div>
+
+        <div class="h-4 w-px bg-slate-200 hidden md:block"></div>
+
+        <!-- Indicador de Autoguardado -->
+        <div id="autosave-indicator" class="hidden sm:flex items-center text-[11px] font-medium px-2 py-0.5 bg-slate-100 text-slate-700 rounded-full border border-slate-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5"></span>
+          <span>Guardado</span>
+        </div>
+      </div>
+
+      <!-- Acciones Rápidas Adaptables con Flex-Wrap -->
+      <div class="flex items-center flex-wrap gap-1.5 sm:gap-2">
+        
+        <!-- Botón VISTA PREVIA / IMPRIMIR (Prominente en la Barra) -->
+        <button type="button" id="btn-abrir-vista-previa" class="px-2.5 sm:px-3.5 py-1.5 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-xs font-bold shadow-sm transition-colors flex items-center space-x-1.5">
+          <svg class="w-4 h-4 text-blue-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+          <span>Vista Previa</span>
+        </button>
+
+        <!-- Botón Caso Ejemplo C.Ch.S.A. -->
+        <button type="button" id="btn-cargar-ejemplo" class="px-2.5 sm:px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-bold shadow-sm transition-colors flex items-center space-x-1" title="Cargar el caso oficial C.Ch.S.A.">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+          <span>Caso Ejemplo</span>
+        </button>
+
+        <!-- Botón Nuevo Plan -->
+        <button type="button" id="btn-nuevo-plan" class="px-2 sm:px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-300 transition-colors flex items-center space-x-1" title="Nuevo Plan en Blanco">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+          <span class="hidden sm:inline">Nuevo</span>
+        </button>
+
+        <div class="h-4 w-px bg-slate-200 hidden md:block"></div>
+
+        <!-- Exportar USB -->
+        <button type="button" id="btn-exportar-respaldo" class="px-2 sm:px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-300 transition-colors flex items-center space-x-1" title="Exportar respaldo para memoria USB">
+          <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+          <span class="hidden md:inline">Exportar USB</span>
+        </button>
+
+        <!-- Importar Respaldo -->
+        <label class="px-2 sm:px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-300 transition-colors flex items-center space-x-1 cursor-pointer" title="Cargar respaldo JSON">
+          <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+          <span class="hidden md:inline">Importar</span>
+          <input type="file" id="input-importar-respaldo" accept=".json" class="hidden">
+        </label>
+      </div>
+    </header>
+
+    <!-- =======================================================
+         ÁREA DE VISTAS DINÁMICAS (MAIN CONTAINER)
+         ======================================================= -->
+    <main class="flex-grow overflow-hidden relative workspace-watermark">
+
+      <!-- =====================================================
+           VISTA 1: EDITOR DEL PLAN (FORMULARIO AMPLIO Y CÓMODO)
+           ===================================================== -->
+      <section id="view-editor" class="view-section h-full flex flex-col overflow-hidden workspace-content">
+
+        <!-- Barra de Pasos del Wizard (Stepper Bar) -->
+        <div id="wizard-stepper" class="bg-white border-b border-slate-200 px-3 sm:px-6 py-2 flex items-center justify-between flex-shrink-0 z-10 shadow-sm overflow-x-auto">
+          <div class="flex items-center space-x-2 sm:space-x-4 md:space-x-6 min-w-max py-0.5">
+            
+            <button type="button" class="step-item active flex items-center space-x-2 text-left" data-step="1">
+              <span class="step-bubble w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 border-slate-300 font-bold text-xs flex items-center justify-center bg-slate-100 text-slate-600 flex-shrink-0">1</span>
+              <div class="min-w-0">
+                <p class="step-title text-[11px] sm:text-xs font-bold leading-tight truncate">Estudiante y Caso</p>
+                <p class="text-[9px] text-slate-400 hidden lg:block">Sec. 1, 2, 5 y 6</p>
+              </div>
+            </button>
+            <div class="w-3 sm:w-6 h-0.5 bg-slate-200 hidden sm:block flex-shrink-0"></div>
+
+            <button type="button" class="step-item flex items-center space-x-2 text-left" data-step="2">
+              <span class="step-bubble w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 border-slate-300 font-bold text-xs flex items-center justify-center bg-slate-100 text-slate-600 flex-shrink-0">2</span>
+              <div class="min-w-0">
+                <p class="step-title text-[11px] sm:text-xs font-bold leading-tight truncate">Riesgo y Violencia</p>
+                <p class="text-[9px] text-slate-400 hidden lg:block">Sec. 3 y 4 (OMS)</p>
+              </div>
+            </button>
+            <div class="w-3 sm:w-6 h-0.5 bg-slate-200 hidden sm:block flex-shrink-0"></div>
+
+            <button type="button" class="step-item flex items-center space-x-2 text-left" data-step="3">
+              <span class="step-bubble w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 border-slate-300 font-bold text-xs flex items-center justify-center bg-slate-100 text-slate-600 flex-shrink-0">3</span>
+              <div class="min-w-0">
+                <p class="step-title text-[11px] sm:text-xs font-bold leading-tight truncate">Acompañamiento Legal</p>
+                <p class="text-[9px] text-slate-400 hidden lg:block">Sec. 7 (Instancias)</p>
+              </div>
+            </button>
+            <div class="w-3 sm:w-6 h-0.5 bg-slate-200 hidden sm:block flex-shrink-0"></div>
+
+            <button type="button" class="step-item flex items-center space-x-2 text-left" data-step="4">
+              <span class="step-bubble w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 border-slate-300 font-bold text-xs flex items-center justify-center bg-slate-100 text-slate-600 flex-shrink-0">4</span>
+              <div class="min-w-0">
+                <p class="step-title text-[11px] sm:text-xs font-bold leading-tight truncate">Objetivos y Acciones</p>
+                <p class="text-[9px] text-slate-400 hidden lg:block">Sec. 8 y 9 (Matriz)</p>
+              </div>
+            </button>
+            <div class="w-3 sm:w-6 h-0.5 bg-slate-200 hidden sm:block flex-shrink-0"></div>
+
+            <button type="button" class="step-item flex items-center space-x-2 text-left" data-step="5">
+              <span class="step-bubble w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 border-slate-300 font-bold text-xs flex items-center justify-center bg-slate-100 text-slate-600 flex-shrink-0">5</span>
+              <div class="min-w-0">
+                <p class="step-title text-[11px] sm:text-xs font-bold leading-tight truncate">Anexos y Descarga</p>
+                <p class="text-[9px] text-slate-400 hidden lg:block">Word e Impresión</p>
+              </div>
+            </button>
+          </div>
+
+          <!-- Botón de Vista Previa Rápida -->
+          <button type="button" onclick="window.DECE_App.abrirModalVistaPrevia()" class="hidden md:flex text-xs px-2.5 sm:px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg border border-slate-300 transition-colors items-center space-x-1.5 flex-shrink-0 ml-2">
+            <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+            <span>Ver Hoja Oficial</span>
+          </button>
+        </div>
+
+        <!-- CONTENEDOR AMPLIO DEL FORMULARIO (ANCHO COMPLETO) -->
+        <div id="wizard-form-container" class="flex-grow p-6 md:p-8 overflow-y-auto">
+          <div class="max-w-4xl mx-auto space-y-6">
+
+            <!-- ===================================================
+                 PASO 1: ESTUDIANTE Y CASO (SECCIONES 1, 2, 5 Y 6)
+                 =================================================== -->
+            <div class="wizard-step-panel space-y-6" data-step="1">
+              
+              <!-- Sección 1: Fecha de Elaboración del Plan -->
+              <div class="bg-blue-50/70 p-4 rounded-xl border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <label class="text-xs font-bold text-blue-900 uppercase tracking-wide block">1.- Fecha de Elaboración del Plan</label>
+                  <span id="plan-fecha-elaboracion-texto" class="text-sm font-semibold text-blue-800"></span>
+                </div>
+                <div class="w-full sm:w-60">
+                  <input type="date" id="plan-fecha-elaboracion" class="input-custom text-xs">
+                </div>
+              </div>
+
+              <!-- Sección 5: Datos de la Víctima (Estudiante) -->
+              <div class="border border-slate-200 p-5 rounded-xl bg-white shadow-sm space-y-4 relative">
+                <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+                  <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">5.- Datos de la Víctima (Estudiante)</h4>
+                  <span class="text-[11px] text-blue-700 bg-blue-50 px-2 py-0.5 rounded font-medium">Autocompletado con Nómina</span>
+                </div>
+
+                <!-- Campo de Nombres con Autocompletado -->
+                <div class="relative">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Apellidos y Nombres Completos</label>
+                  <input type="text" id="est-nombres" class="input-custom font-medium" placeholder="Escribe el nombre o busca en la nómina (Ej: Carvajal Chachalo Samantha Alejandra)" autocomplete="off">
+                  <div id="est-sugerencias-list" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-300 rounded shadow-xl max-h-52 overflow-y-auto z-30"></div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Iniciales (Auto-calculadas)</label>
+                    <input type="text" id="est-iniciales" class="input-custom font-bold text-blue-900" placeholder="Ej: C.Ch.S.A.">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Edad</label>
+                    <input type="number" id="est-edad" class="input-custom" placeholder="Ej: 5">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Sexo</label>
+                    <select id="est-sexo" class="input-custom">
+                      <option value="Mujer">Mujer</option>
+                      <option value="Hombre">Hombre</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- SELECTORES EXACTOS SOLICITADOS -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Grado / Nivel</label>
+                    <select id="est-grado" class="input-custom font-semibold text-blue-900">
+                      <option value="Inicial 1">Inicial 1</option>
+                      <option value="Inicial 2">Inicial 2</option>
+                      <option value="Preparatoria" selected>Preparatoria</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Paralelo</label>
+                    <select id="est-paralelo" class="input-custom font-semibold text-blue-900">
+                      <option value="A">A</option>
+                      <option value="B" selected>B</option>
+                      <option value="C">C</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Jornada</label>
+                    <select id="est-jornada" class="input-custom font-semibold text-blue-900">
+                      <option value="Matutina" selected>Matutina</option>
+                      <option value="Vespertina">Vespertina</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Cédula del Estudiante</label>
+                    <input type="text" id="est-cedula" class="input-custom" placeholder="Ej: 1760613727">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Representante Legal</label>
+                    <input type="text" id="est-representante" class="input-custom" placeholder="Ej: María Belén Chachalo Chachalo">
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Cédula Representante</label>
+                    <input type="text" id="est-cedula-rep" class="input-custom" placeholder="Ej: 1723650063">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Teléfono Representante</label>
+                    <input type="text" id="est-telefono-rep" class="input-custom" placeholder="Ej: 099 972 8876">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Parentesco</label>
+                    <input type="text" id="est-parentesco-rep" class="input-custom" placeholder="Ej: Madre">
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Dirección Domiciliaria</label>
+                  <input type="text" id="est-direccion" class="input-custom" placeholder="Ej: Huarcay, Rosario Borja S42, Calle A, lote 65">
+                </div>
+              </div>
+
+              <!-- Sección 6: Datos de la Presunta Persona Implicada -->
+              <div class="border border-slate-200 p-5 rounded-xl bg-white shadow-sm space-y-4">
+                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-2">6.- Datos de la Presunta Persona Implicada</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nombres y Apellidos</label>
+                    <input type="text" id="imp-nombre" class="input-custom" placeholder="Ej: José Antonio Chachalo Sandoval">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Edad</label>
+                    <input type="number" id="imp-edad" class="input-custom" placeholder="Ej: 64">
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Sexo</label>
+                    <select id="imp-sexo" class="input-custom">
+                      <option value="Hombre">Hombre</option>
+                      <option value="Mujer">Mujer</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Cargo, Función o Relación</label>
+                    <input type="text" id="imp-relacion" class="input-custom" placeholder="Ej: Abuelo materno, docente, familiar, etc.">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sección 2: Redacción Asistida del Relato Oficial -->
+              <div class="border border-indigo-200 p-5 rounded-xl bg-indigo-50/40 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-indigo-100 pb-2">
+                  <h4 class="text-xs font-bold text-indigo-900 uppercase tracking-wider">2.- Redacción del Relato Oficial del Caso</h4>
+                  <button type="button" id="btn-auto-relato" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-sm transition-colors flex items-center space-x-1.5 self-start sm:self-auto">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                    <span>Generar Párrafo Oficial con los Datos</span>
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Fecha de Conocimiento en la IE</label>
+                    <input type="date" id="rg-fecha-conocimiento" class="input-custom text-xs">
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">¿Quién conoció en la IE?</label>
+                    <input type="text" id="rg-quien-conoce" class="input-custom text-xs" placeholder="Ej: la Lcda. Diana Beatriz Andrade Parra Analista DECE">
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">¿Quién refiere o denuncia?</label>
+                    <input type="text" id="rg-quien-refiere" class="input-custom text-xs" placeholder="Ej: la representante legal la Sra. María Belén Chachalo Chachalo">
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Presunto hecho de:</label>
+                    <input type="text" id="rg-presunto-hecho" class="input-custom text-xs" placeholder="Ej: violencia sexual intrafamiliar">
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Fecha o período del presunto hecho</label>
+                    <input type="text" id="rg-fecha-hecho" class="input-custom text-xs" placeholder="Ej: en el mes de julio 2026">
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Instancias externas activadas</label>
+                    <input type="text" id="rg-instancias" class="input-custom text-xs" placeholder="Ej: Fiscalía y el Distrito de Educación">
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-800 mb-1">Texto Final del Relato (Directamente editable)</label>
+                  <textarea id="relato-final-textarea" rows="4" class="input-custom text-xs leading-relaxed" placeholder="El párrafo oficial aparecerá aquí y se puede editar libremente..."></textarea>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- ===================================================
+                 PASO 2: FACTORES DE RIESGO OMS Y VIOLENCIA (SEC 3 Y 4)
+                 =================================================== -->
+            <div class="wizard-step-panel hidden space-y-6" data-step="2">
+              
+              <!-- Sección 3: Factores de Riesgo OMS -->
+              <div class="space-y-3">
+                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">3.- Factores de Riesgo (Catálogo Oficial OMS - Ministerio de Educación)</h4>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                  <!-- Individual -->
+                  <div class="border border-slate-200 rounded-xl p-4 bg-white flex flex-col shadow-sm">
+                    <div class="font-bold text-xs text-blue-900 pb-2 mb-2 border-b border-slate-100 flex items-center justify-between">
+                      <span>INDIVIDUAL</span>
+                      <span class="text-[10px] text-slate-400">Víctima</span>
+                    </div>
+                    <div id="fr-col-individual" class="space-y-1.5 overflow-y-auto max-h-64 flex-grow pr-1"></div>
+                    <div class="mt-3 pt-2 border-t border-slate-100">
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">Otros Factores Individuales:</label>
+                      <textarea id="fr-individual-extra" rows="2" class="input-custom text-xs" placeholder="Escribir otros..."></textarea>
+                    </div>
+                  </div>
+
+                  <!-- Familiar -->
+                  <div class="border border-slate-200 rounded-xl p-4 bg-white flex flex-col shadow-sm">
+                    <div class="font-bold text-xs text-blue-900 pb-2 mb-2 border-b border-slate-100 flex items-center justify-between">
+                      <span>FAMILIAR</span>
+                      <span class="text-[10px] text-slate-400">Hogar / Agresor</span>
+                    </div>
+                    <div id="fr-col-familiar" class="space-y-1.5 overflow-y-auto max-h-64 flex-grow pr-1"></div>
+                    <div class="mt-3 pt-2 border-t border-slate-100">
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">Otros Factores Familiares:</label>
+                      <textarea id="fr-familiar-extra" rows="2" class="input-custom text-xs" placeholder="Escribir otros..."></textarea>
+                    </div>
+                  </div>
+
+                  <!-- Escolar -->
+                  <div class="border border-slate-200 rounded-xl p-4 bg-white flex flex-col shadow-sm">
+                    <div class="font-bold text-xs text-blue-900 pb-2 mb-2 border-b border-slate-100 flex items-center justify-between">
+                      <span>ESCOLAR / SOCIAL</span>
+                      <span class="text-[10px] text-slate-400">Entorno</span>
+                    </div>
+                    <div id="fr-col-escolar" class="space-y-1.5 overflow-y-auto max-h-64 flex-grow pr-1"></div>
+                    <div class="mt-3 pt-2 border-t border-slate-100">
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">Otros Factores Escolares:</label>
+                      <textarea id="fr-escolar-extra" rows="2" class="input-custom text-xs" placeholder="Escribir otros..."></textarea>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sección 4: Presunta Situación de Violencia Reportada -->
+              <div class="border border-slate-200 p-5 rounded-xl bg-white shadow-sm space-y-5">
+                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-2">4.- Presunta Situación de Violencia Reportada</h4>
+
+                <!-- Tipo -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-2">Tipo de Violencia</label>
+                  <div class="flex flex-wrap gap-5 text-xs font-medium">
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                      <input type="radio" name="violencia-tipo" value="Física" class="text-blue-600 w-4 h-4">
+                      <span>Física</span>
+                    </label>
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                      <input type="radio" name="violencia-tipo" value="Psicológica" class="text-blue-600 w-4 h-4">
+                      <span>Psicológica</span>
+                    </label>
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                      <input type="radio" name="violencia-tipo" value="Sexual" class="text-blue-600 w-4 h-4">
+                      <span>Sexual</span>
+                    </label>
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                      <input type="radio" name="violencia-tipo" value="Negligencia" class="text-blue-600 w-4 h-4">
+                      <span>Negligencia</span>
+                    </label>
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                      <input type="radio" name="violencia-tipo" value="Virtual" class="text-blue-600 w-4 h-4">
+                      <span>Virtual</span>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Modalidad -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-2">Modalidad de Violencia</label>
+                  <div class="flex flex-wrap items-center gap-5 text-xs font-medium">
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                      <input type="radio" name="violencia-modalidad" value="Institucional" class="text-blue-600 w-4 h-4">
+                      <span>Institucional</span>
+                    </label>
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                      <input type="radio" name="violencia-modalidad" value="Intrafamiliar" class="text-blue-600 w-4 h-4">
+                      <span>Intrafamiliar</span>
+                    </label>
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                      <input type="radio" name="violencia-modalidad" value="Entre pares" class="text-blue-600 w-4 h-4">
+                      <span>Entre pares</span>
+                    </label>
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                      <input type="radio" name="violencia-modalidad" value="Otros" class="text-blue-600 w-4 h-4">
+                      <span>Otros:</span>
+                    </label>
+                    <input type="text" id="violencia-modalidad-otro" class="input-custom text-xs w-52" placeholder="Especificar otro...">
+                  </div>
+                </div>
+
+                <!-- Relación con agresor -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Relación de la víctima con la presunta persona agresora</label>
+                  <input type="text" id="violencia-relacion-agresor" class="input-custom" placeholder="Ej: Abuelo materno, docente, familiar, etc.">
+                </div>
+              </div>
+
+            </div>
+
+            <!-- ===================================================
+                 PASO 3: ACOMPAÑAMIENTO LEGAL (TARJETAS AMPLIAS)
+                 =================================================== -->
+            <div class="wizard-step-panel hidden space-y-5" data-step="3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                <div>
+                  <h3 class="text-base font-bold text-slate-900">Paso 3: Acompañamiento Legal (Sección 7)</h3>
+                  <p class="text-xs text-slate-500">Registra las denuncias y trámites en cada instancia con campos amplios y cómodos.</p>
+                </div>
+                <button type="button" id="btn-add-legal-card" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg border border-slate-300 transition-colors flex items-center space-x-1 self-start sm:self-auto">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                  <span>+ Agregar Otra Instancia</span>
+                </button>
+              </div>
+
+              <!-- CONTENEDOR DE TARJETAS DE ACOMPAÑAMIENTO LEGAL -->
+              <div id="cards-acompanamiento-legal-container" class="space-y-4"></div>
+            </div>
+
+            <!-- ===================================================
+                 PASO 4: OBJETIVOS Y MATRIZ DE ACCIONES (SECCIONES 8 Y 9)
+                 =================================================== -->
+            <div class="wizard-step-panel hidden space-y-6" data-step="4">
+              
+              <!-- Sección 8: Objetivos y Alcance -->
+              <div class="border border-slate-200 p-5 rounded-xl bg-white shadow-sm space-y-4">
+                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-2">8.- Objetivos y Alcance</h4>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Objetivo General</label>
+                  <textarea id="obj-general" rows="2" class="input-custom text-xs leading-relaxed"></textarea>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Objetivos Específicos (Uno por línea)</label>
+                  <textarea id="obj-especificos" rows="4" class="input-custom text-xs font-mono leading-relaxed"></textarea>
+                </div>
+
+                <div>
+                  <div class="flex justify-between items-center mb-1">
+                    <label class="block text-xs font-semibold text-slate-700">Alcance Institucional</label>
+                    <button type="button" id="btn-regenerar-alcance" class="text-[11px] text-blue-700 hover:text-blue-900 font-semibold underline">
+                      Regenerar con datos de IE
+                    </button>
+                  </div>
+                  <textarea id="obj-alcance" rows="3" class="input-custom text-xs leading-relaxed"></textarea>
+                </div>
+              </div>
+
+              <!-- Sección 9: Matriz de Acciones Oficial -->
+              <div class="space-y-3">
+                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">9.- Matriz de Acciones de Acompañamiento y Restitución</h4>
+
+                <div class="border border-slate-200 rounded-xl overflow-x-auto bg-white shadow-sm">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-slate-100 text-[11px] font-bold text-slate-700 border-b border-slate-200 uppercase">
+                        <th class="p-3 w-1/5">Proceso</th>
+                        <th class="p-3 w-2/5">¿Quiénes ejecutarán? (Estrategias y Resultados)</th>
+                        <th class="p-3 w-28 text-center">N° Personas</th>
+                        <th class="p-3 w-32">Fecha Inicio</th>
+                        <th class="p-3 w-36">Fecha Fin</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbody-matriz-acciones"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Bloque de Firmas -->
+              <div class="border border-slate-200 p-5 rounded-xl bg-white shadow-sm space-y-4">
+                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-2">Firmas Oficiales del Documento</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">DECE Institucional (Elaborado)</label>
+                    <input type="text" id="firma-dece-nombre" class="input-custom text-xs">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Autoridad Educativa (Revisado)</label>
+                    <input type="text" id="firma-autoridad-nombre" class="input-custom text-xs">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Apoyo Distrital (Aprobado)</label>
+                    <input type="text" id="firma-distrito-nombre" class="input-custom text-xs">
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- ===================================================
+                 PASO 5: ANEXOS (IMÁGENES) Y GENERACIÓN / IMPRESIÓN
+                 =================================================== -->
+            <div class="wizard-step-panel hidden space-y-6" data-step="5">
+              
+              <!-- Dropzone de Imágenes de Respaldo -->
+              <div class="space-y-3">
+                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Anexos de Respaldo (Fiscalía, Ficha DECE, Trámite Distrito)</h4>
+                
+                <div id="dropzone-anexos" class="dropzone">
+                  <svg class="w-10 h-10 mx-auto text-blue-600 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                  <p class="text-xs font-bold text-slate-800">Arrastra aquí fotos o escaneos de los documentos de respaldo</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Soporta PNG y JPG (Se incrustan escalados en Word con membrete oficial)</p>
+                  <input type="file" id="input-file-anexos" accept="image/*" multiple class="hidden">
+                </div>
+
+                <div id="anexos-list-container" class="space-y-3"></div>
+              </div>
+
+              <!-- Bloque Final de Descarga e Impresión -->
+              <div class="p-5 bg-slate-900 text-white rounded-2xl shadow-xl space-y-4">
+                <div>
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-blue-300">Descarga e Impresión Oficial</h4>
+                  <p class="text-xs text-slate-400 mt-0.5">El documento se generará con la hoja membretada oficial del Ministerio de Educación en todas las páginas.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                  <!-- Descargar Word -->
+                  <button type="button" id="btn-descargar-docx" class="p-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs shadow flex items-center justify-center space-x-2 transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    <span>Descargar Word (.docx)</span>
+                  </button>
+
+                  <!-- Imprimir Directo -->
+                  <button type="button" id="btn-imprimir-plan" class="p-3 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-xl text-xs shadow flex items-center justify-center space-x-2 transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                    <span>Imprimir Plan (Ctrl+P)</span>
+                  </button>
+
+                  <!-- Guardar Historial -->
+                  <button type="button" id="btn-guardar-historial" class="p-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow flex items-center justify-center space-x-2 transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                    <span>Guardar en Historial</span>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Barra Inferior de Navegación del Wizard -->
+        <div id="wizard-controls" class="p-3 bg-white border-t border-slate-200 flex justify-between items-center flex-shrink-0 px-6 shadow-sm">
+          <button type="button" id="btn-prev-step" class="px-4 py-1.5 bg-slate-100 border border-slate-300 text-slate-700 hover:bg-slate-200 rounded-lg text-xs font-semibold shadow-sm transition-colors">
+            &larr; Paso Anterior
+          </button>
+          <div class="text-xs text-slate-500 font-semibold">
+            Paso <span id="current-step-label">1</span> de 5
+          </div>
+          <button type="button" id="btn-next-step" class="px-5 py-1.5 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-xs font-bold shadow transition-colors">
+            Siguiente Paso &rarr;
+          </button>
+        </div>
+
+      </section>
+
+      <!-- =====================================================
+           VISTA 2: HISTORIAL DE CASOS (INDEXEDDB)
+           ===================================================== -->
+      <section id="view-historial" class="view-section hidden h-full p-6 md:p-8 overflow-y-auto bg-slate-50 workspace-content">
+        <div class="max-w-5xl mx-auto space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Historial de Casos Registrados</h2>
+              <p class="text-xs text-slate-500">Consulta, duplica, descarga en Word o edita planes de acompañamiento guardados localmente.</p>
+            </div>
+            <div class="w-full sm:w-72">
+              <input type="text" id="search-historial-input" class="input-custom text-xs" placeholder="Buscar por iniciales, curso o fecha...">
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-xl overflow-x-auto shadow-sm">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-[11px] font-bold text-slate-700 border-b border-slate-200 uppercase">
+                  <th class="p-3">Iniciales</th>
+                  <th class="p-3">Grado / Paralelo</th>
+                  <th class="p-3">Tipo de Violencia</th>
+                  <th class="p-3">Fecha Elaboración</th>
+                  <th class="p-3">Modificado</th>
+                  <th class="p-3 text-center">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-historial-casos"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           VISTA 3: NÓMINA DE ESTUDIANTES (EXCEL)
+           ===================================================== -->
+      <section id="view-nomina" class="view-section hidden h-full p-6 md:p-8 overflow-y-auto bg-slate-50 workspace-content">
+        <div class="max-w-5xl mx-auto space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Nómina de Estudiantes Institucional</h2>
+              <p class="text-xs text-slate-500">Sube el archivo Excel de la escuela para autocompletar estudiantes al redactar planes.</p>
+            </div>
+            <div class="flex items-center space-x-2">
+              <button type="button" id="btn-descargar-plantilla-excel" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-300 transition-colors">
+                Descargar Plantilla Excel
+              </button>
+              <label class="px-3 py-1.5 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-xs font-bold shadow-sm transition-colors cursor-pointer flex items-center space-x-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                <span>Subir Archivo Excel</span>
+                <input type="file" id="input-excel-nomina" accept=".xlsx,.xls,.csv" class="hidden">
+              </label>
+            </div>
+          </div>
+
+          <div class="flex justify-between items-center">
+            <input type="text" id="search-nomina-input" class="input-custom text-xs max-w-sm" placeholder="Buscar estudiante por nombre, cédula o curso...">
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-xl overflow-x-auto shadow-sm">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-[11px] font-bold text-slate-700 border-b border-slate-200 uppercase">
+                  <th class="p-2.5">Apellidos y Nombres</th>
+                  <th class="p-2.5 w-24">Iniciales</th>
+                  <th class="p-2.5 w-28">Cédula</th>
+                  <th class="p-2.5">Nivel / Grado</th>
+                  <th class="p-2.5 w-16 text-center">Edad</th>
+                  <th class="p-2.5 w-20">Sexo</th>
+                  <th class="p-2.5 w-24 text-center">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-nomina-estudiantes"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           VISTA 4: CONFIGURACIÓN INSTITUCIONAL
+           ===================================================== -->
+      <section id="view-config" class="view-section hidden h-full p-6 md:p-8 overflow-y-auto bg-slate-50 workspace-content">
+        <div class="max-w-4xl mx-auto space-y-5">
+          <div class="border-b border-slate-200 pb-3 flex justify-between items-center">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Configuración Institucional Permanente</h2>
+              <p class="text-xs text-slate-500">Datos oficiales de la escuela que se inyectan en el Diagnóstico y en el Alcance.</p>
+            </div>
+            <button type="button" id="btn-reset-config" class="text-xs text-rose-600 hover:text-rose-800 font-semibold underline">
+              Restablecer Predeterminados
+            </button>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre Completo de la Institución Educativa</label>
+                <input type="text" id="cfg-nombre-ie" class="input-custom">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Código AMIE</label>
+                <input type="text" id="cfg-amie" class="input-custom font-mono">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Sostenimiento</label>
+                <input type="text" id="cfg-sostenimiento" class="input-custom" value="Fiscal">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Dirección Institucional</label>
+                <input type="text" id="cfg-direccion" class="input-custom">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Provincia, Cantón y Parroquia</label>
+                <input type="text" id="cfg-provincia" class="input-custom">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Teléfono Institucional</label>
+                <input type="text" id="cfg-telefono-ie" class="input-custom">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre de la Autoridad (Directora)</label>
+                <input type="text" id="cfg-autoridad" class="input-custom">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Teléfono Autoridad</label>
+                <input type="text" id="cfg-telefono-autoridad" class="input-custom">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Correo Electrónico Institucional</label>
+                <input type="email" id="cfg-email-ie" class="input-custom">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Analista DECE Institucional</label>
+                <input type="text" id="cfg-analista-dece" class="input-custom">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Distrito Educativo</label>
+                <input type="text" id="cfg-distrito" class="input-custom">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Detalle de Población Escolar (Para el Alcance)</label>
+              <textarea id="cfg-poblacion" rows="2" class="input-custom text-xs"></textarea>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">N° Estudiantes</label>
+                <input type="number" id="cfg-num-estudiantes" class="input-custom text-center">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">N° Docentes</label>
+                <input type="number" id="cfg-num-docentes" class="input-custom text-center">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">N° Padres Familia</label>
+                <input type="number" id="cfg-num-padres" class="input-custom text-center">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">N° Personal Admin.</label>
+                <input type="number" id="cfg-num-admin" class="input-custom text-center">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Profesional de Apoyo al DECE Distrital</label>
+              <input type="text" id="cfg-apoyo-distrital" class="input-custom">
+            </div>
+
+            <div class="pt-3 flex justify-end">
+              <button type="button" id="btn-guardar-config" class="px-5 py-2.5 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-xs font-bold shadow transition-colors">
+                Guardar Configuración Institucional
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- =========================================================
+       MODAL DE VISTA PREVIA OFICIAL CON MEMBRETE COMPLETO
+       ========================================================= -->
+  <div id="modal-vista-previa" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-4 md:p-6 backdrop-blur-sm">
+    <div class="bg-slate-100 rounded-2xl shadow-2xl flex flex-col w-full max-w-[1240px] h-[96vh] sm:h-[94vh] overflow-hidden border border-slate-300">
+      
+      <!-- Cabecera del Modal -->
+      <div class="modal-header px-4 sm:px-6 py-3 bg-slate-900 text-white flex items-center justify-between flex-shrink-0">
+        <div class="flex items-center space-x-2 sm:space-x-3">
+          <div class="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-xs font-bold flex-shrink-0">
+            A4
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-xs sm:text-sm font-bold leading-tight truncate">Vista Previa Oficial con Membrete</h3>
+            <p class="text-[10px] sm:text-[11px] text-slate-400 hidden sm:block">Hoja oficial del Ministerio de Educación de Ecuador (A4 Horizontal)</p>
+          </div>
+        </div>
+
+        <div class="flex items-center space-x-1.5 sm:space-x-2 flex-shrink-0">
+          <!-- Botón Imprimir dentro del Modal -->
+          <button type="button" id="btn-modal-imprimir-plan" class="px-2.5 sm:px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-lg border border-slate-700 transition-colors flex items-center space-x-1 sm:space-x-1.5">
+            <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+            <span class="hidden sm:inline">Imprimir (Ctrl+P)</span>
+            <span class="sm:hidden">Imprimir</span>
+          </button>
+
+          <!-- Botón Descargar Word dentro del Modal -->
+          <button type="button" id="btn-modal-descargar-docx" class="px-3 sm:px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow transition-colors flex items-center space-x-1 sm:space-x-1.5">
+            <svg class="w-4 h-4 text-blue-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            <span class="hidden sm:inline">Descargar Word</span>
+            <span class="sm:hidden">Word</span>
+          </button>
+
+          <!-- Cerrar Modal -->
+          <button type="button" id="btn-cerrar-modal-preview" class="p-1.5 text-slate-400 hover:text-white rounded-lg transition-colors ml-1" title="Cerrar">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Cuerpo del Modal: Desplazamiento de la Hoja Membretada con Wrapper de Escalado -->
+      <div id="modal-vista-previa-body" class="p-3 sm:p-6 md:p-8 overflow-y-auto overflow-x-hidden flex-grow flex flex-col items-center bg-slate-300/80">
+        <div id="preview-scale-wrapper" class="w-full flex justify-center">
+          <div id="modal-live-preview-content" class="flex flex-col items-center py-2 sm:py-4"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>
