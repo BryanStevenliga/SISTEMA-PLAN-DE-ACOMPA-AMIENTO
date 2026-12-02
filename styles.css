@@ -1,0 +1,394 @@
+/* styles.css - Estilos oficiales en formato A4 Horizontal (Landscape) para el Plan DECE */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --primary: #1e3a8a; /* Azul marino institucional */
+  --primary-hover: #172554;
+  --secondary: #0d9488;
+  --accent: #d97706;
+  --bg-main: #f8fafc;
+  --card-bg: #ffffff;
+  --border-color: #e2e8f0;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --fondo-membrete-url: none;
+  --escudo-colegio-url: none;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar estilizado */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Transiciones suaves */
+.transition-all-custom {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Marca de agua institucional sutil en el fondo de trabajo */
+.workspace-watermark {
+  position: relative;
+}
+.workspace-watermark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--escudo-colegio-url);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 520px auto;
+  opacity: 0.032;
+  pointer-events: none;
+  z-index: 0;
+}
+.workspace-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* ==========================================================
+   BARRA LATERAL RESPONSIVA (< 1024px MEDIA PANTALLA)
+   ========================================================== */
+@media (max-width: 1023px) {
+  #sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    z-index: 50 !important;
+    width: 16rem !important;
+    transform: translateX(-100%) !important;
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    box-shadow: none !important;
+  }
+
+  #sidebar.sidebar-open {
+    transform: translateX(0) !important;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3) !important;
+  }
+
+  #sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(2px);
+    z-index: 45;
+  }
+
+  #sidebar-backdrop.active {
+    display: block !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  #sidebar {
+    position: static !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  #sidebar-backdrop {
+    display: none !important;
+  }
+}
+
+/* ==========================================================
+   HOJAS REALES A4 HORIZONTALES (LANDSCAPE) CON MEMBRETE
+   ========================================================== */
+.a4-landscape-page,
+.paper-sheet {
+  background-color: #ffffff !important;
+  background-image: var(--fondo-membrete-url) !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  background-position: center top !important;
+  box-shadow: 0 10px 35px -5px rgba(0, 0, 0, 0.25), 0 4px 15px -2px rgba(0, 0, 0, 0.12) !important;
+  font-family: "Times New Roman", Times, serif;
+  color: #000000;
+  line-height: 1.32;
+  border-radius: 3px;
+  box-sizing: border-box !important;
+  padding: 105px 65px 110px 65px !important; /* Margen superior 105px, inferior 110px, laterales 65px */
+  width: 1122px !important;                  /* Ancho exacto A4 Horizontal */
+  height: 794px !important;                 /* Alto exacto A4 Horizontal */
+  min-width: 1122px !important;
+  max-width: 1122px !important;
+  min-height: 794px !important;
+  max-height: 794px !important;
+  flex-shrink: 0 !important;                /* Evitar que flexbox aplaste la hoja verticalmente */
+  overflow: hidden !important;              /* Paginación estricta para evitar solapamientos */
+  margin: 0 auto 2rem auto !important;
+  position: relative;
+  page-break-after: always;
+  break-after: page;
+}
+
+.a4-landscape-page:last-child,
+.paper-sheet:last-child {
+  margin-bottom: 0 !important;
+}
+
+.page-inner {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 579px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+#preview-scale-wrapper {
+  transform-origin: top center;
+  transition: width 0.15s ease, height 0.15s ease;
+}
+
+#modal-live-preview-content {
+  transform-origin: top center;
+}
+
+.a4-landscape-page table,
+.paper-sheet table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.a4-landscape-page table th,
+.a4-landscape-page table td,
+.paper-sheet table th,
+.paper-sheet table td {
+  border: 1px solid #000000;
+  padding: 3px 5px;
+  vertical-align: top;
+}
+
+.a4-landscape-page table th,
+.paper-sheet table th {
+  background-color: #f3f4f6;
+  font-weight: bold;
+}
+
+/* Estilos de inputs interactivos */
+.input-custom {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  color: #1e293b;
+  background-color: #ffffff;
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.input-custom:focus {
+  outline: none;
+  border-color: #1e3a8a;
+  box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.15);
+}
+
+.input-custom:disabled, .input-custom[readonly] {
+  background-color: #f8fafc;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+/* Checkbox estilizado */
+.checkbox-custom {
+  border-radius: 0.25rem;
+  border-color: #94a3b8;
+  color: #1e3a8a;
+  cursor: pointer;
+}
+
+/* Wizard Stepper Tabs */
+.step-item.active .step-bubble {
+  background-color: #1e3a8a;
+  color: #ffffff;
+  border-color: #1e3a8a;
+}
+.step-item.active .step-title {
+  color: #1e3a8a;
+  font-weight: 600;
+}
+.step-item.completed .step-bubble {
+  background-color: #059669;
+  color: #ffffff;
+  border-color: #059669;
+}
+
+/* Indicador de autoguardado */
+.save-pulse {
+  animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* Dropzone de arrastrar y soltar imágenes */
+.dropzone {
+  border: 2px dashed #cbd5e1;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  text-align: center;
+  background-color: #f8fafc;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.dropzone:hover, .dropzone.dragover {
+  border-color: #1e3a8a;
+  background-color: #eff6ff;
+}
+
+/* ==========================================================
+   REGLAS OFICIALES PARA IMPRESIÓN A4 HORIZONTAL (Ctrl + P)
+   ========================================================== */
+
+/* ==========================================
+   ESTILOS PARA docx-preview EN VISTA PREVIA
+   ========================================== */
+#modal-vista-previa-body {
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+  width: 100% !important;
+}
+
+#preview-scale-wrapper {
+  width: 100% !important;
+  display: flex !important;
+  justify-content: center !important;
+  min-width: min-content !important;
+}
+
+.docx-wrapper {
+  background: transparent !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  width: 100% !important;
+}
+
+.docx-wrapper > section.docx {
+  background: #ffffff !important;
+  box-shadow: 0 10px 35px -5px rgba(0, 0, 0, 0.25), 0 4px 15px -2px rgba(0, 0, 0, 0.12) !important;
+  margin-bottom: 2rem !important;
+  box-sizing: border-box !important;
+  max-width: 100% !important;
+}
+
+.docx-wrapper > section.docx table {
+  max-width: 100% !important;
+  table-layout: auto !important;
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 0;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Ocultar interfaz completa del dashboard, laterales, topbar, controles y botones */
+  #sidebar,
+  #sidebar-backdrop,
+  #topbar,
+  #wizard-stepper,
+  #wizard-form-container,
+  #wizard-controls,
+  .no-print,
+  button,
+  .toast-container,
+  #modal-vista-previa .modal-header,
+  #preview-loading-spinner {
+    display: none !important;
+  }
+
+  /* Resetear modal y wrappers para visualización pura en papel A4 Landscape */
+  #modal-vista-previa,
+  #modal-vista-previa > div,
+  #modal-vista-previa-body,
+  #preview-scale-wrapper,
+  #modal-live-preview-content {
+    transform: none !important;
+    position: static !important;
+    display: block !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  /* Contenedores de docx-preview para impresión limpia y horizontal */
+  .docx-wrapper {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    display: block !important;
+    position: static !important;
+    overflow: visible !important;
+    width: 100% !important;
+    transform: none !important;
+  }
+
+  .docx-wrapper > section.docx {
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    background: #ffffff !important;
+    position: static !important;
+    overflow: visible !important;
+    width: 297mm !important;
+    height: 210mm !important;
+    max-width: 297mm !important;
+    max-height: 210mm !important;
+    box-sizing: border-box !important;
+    transform: none !important;
+  }
+
+  .docx-wrapper > section.docx:last-child {
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+}

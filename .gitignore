@@ -1,0 +1,4 @@
+*.docx
+*.xlsx
+*.csv
+__pycache__/
